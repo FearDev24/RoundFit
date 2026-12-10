@@ -60,7 +60,7 @@ data class OnboardingProfile(
             val redFlags = listOf(
                 "dor no peito", "pressão no peito", "pressao no peito", "desmaio",
                 "confusão", "confusao", "falta de ar intensa", "falta de ar incomum",
-                "palpitação", "palpitacao",
+                "falta de ar", "tontura", "vertigem", "palpitação", "palpitacao",
             )
             return when {
                 redFlags.any { it in symptoms } -> TriageStatus.STOP_AND_SEEK_CARE

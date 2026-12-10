@@ -41,7 +41,7 @@ object WeeklyTrainingEngine {
             } else {
                 candidate
             }
-            WeeklySession(day, goal, profile.sessionMinutes, "Sessão ${index + 1}: ${goal.label()}")
+            WeeklySession(day, goal, onboarding.availableMinutes, "Sessão ${index + 1}: ${goal.label()}")
         }
         return WeeklyPlan(weekNumber, sessions, stage, sessions.firstOrNull { it.dayOfWeek == todayDayOfWeek })
     }

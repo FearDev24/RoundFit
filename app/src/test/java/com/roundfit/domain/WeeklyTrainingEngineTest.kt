@@ -7,12 +7,20 @@ import kotlin.test.assertEquals
 class WeeklyTrainingEngineTest {
     @Test
     fun createsRequestedNumberOfSessionsWithTheSelectedDuration() {
-        val sessions = WeeklyTrainingEngine.plan(
+        val plan = WeeklyTrainingEngine.plan(
             profile = ReadinessProfile(sessionMinutes = 10, goal = TrainingGoal.RECONDITIONING),
-            onboarding = OnboardingProfile(weeklySessions = 4),
+            onboarding = OnboardingProfile(weeklySessions = 4, availableMinutes = 10, selectedDays = setOf(1, 2, 4, 6)),
         )
-        assertEquals(4, sessions.size)
-        assertEquals(10, sessions.first().minutes)
-        assertEquals(TrainingGoal.RECONDITIONING, sessions.first().goal)
+        assertEquals(4, plan.sessions.size)
+        assertEquals(10, plan.sessions.first().minutes)
+        assertEquals(TrainingGoal.MOBILITY, plan.sessions.first().goal)
+    }
+
+    @Test
+    fun usesSelectedDaysAndExposesTheScheduledSessionForToday() {
+        val onboarding = OnboardingProfile(weeklySessions = 3, selectedDays = setOf(2, 4, 6))
+        val plan = WeeklyTrainingEngine.plan(ReadinessProfile(), onboarding, todayDayOfWeek = 4)
+        assertEquals(listOf(2, 4, 6), plan.sessions.map { it.dayOfWeek })
+        assertEquals(4, plan.todaySession?.dayOfWeek)
     }
 }

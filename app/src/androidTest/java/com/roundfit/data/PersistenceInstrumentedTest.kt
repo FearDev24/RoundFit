@@ -37,8 +37,9 @@ class PersistenceInstrumentedTest {
                 sessionMinutes = 10,
                 goal = "MOBILITY",
                 perceivedEffort = 5,
-                completed = true,
+                completed = false,
                 exerciseIds = "mobility-1,mobility-2",
+                interruptedPhase = "PAUSED",
             ),
         )
         database.workoutHistoryDao().updateFeedback(
@@ -52,9 +53,11 @@ class PersistenceInstrumentedTest {
 
         val record = database.workoutHistoryDao().recent().single()
         assertEquals(id, record.id)
+        assertTrue(!record.completed)
         assertTrue(record.extraRestUsed)
         assertTrue(record.excessiveFatigue)
         assertEquals("mobility-1,mobility-2", record.exerciseIds)
+        assertEquals("PAUSED", record.interruptedPhase)
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertTrue(File(context.filesDir, "round_fit_history.db").exists().not())

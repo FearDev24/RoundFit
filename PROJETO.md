@@ -16,8 +16,9 @@
 
 - O framework continua usando Codex nativo + `mcp-local-rag@0.23.5` + LanceDB; nenhum framework adicional, serviço pago ou configuração global foi adicionado.
 - O indexador usa arquivos rastreados e allowlist explícita, extensões permitidas, caminhos normalizados e manifesto SHA-256. Ele exclui secrets, configurações locais, bancos, caches, APKs, pacotes de revisão e dados pessoais; valida o destino antes de remover o corpus e chama `sync` para retirar stale index.
-- Corpus final medido: 28 arquivos e 696 chunks. Benchmark: 30 consultas, sendo 20 originais e 10 holdout; RAG puro 14/30, baseline textual 20/30, seleção (texto para símbolos/caminhos, híbrido para consultas complexas, RAG para contexto) 19/30; holdout seletivo 7/10. Latências médias observadas: RAG 2.298,2 ms, baseline 23,7 ms, seletivo 2.084 ms. Resultados reproduzíveis em `FEARDEV_AGENT_FRAMEWORK/state/round-fit/`.
+- Corpus final medido: 30 arquivos e 737 chunks. Benchmark: 30 consultas, sendo 20 originais e 10 holdout; RAG puro 14/30, baseline textual 20/30, seleção (texto para símbolos/caminhos, híbrido para consultas complexas, RAG para contexto) 19/30; holdout seletivo 8/10. Latências médias observadas: RAG 2.292,5 ms, baseline 26,1 ms, seletivo 2.078,1 ms. Resultados reproduzíveis em `FEARDEV_AGENT_FRAMEWORK/state/round-fit/`.
 - O teste `test-framework-reuse.ps1` criou dois projetos fictícios, comprovou que alpha recupera sua própria memória e beta não recupera o marcador alpha; após remover o README alpha e reindexar, o marcador obsoleto deixou de aparecer. O cache de modelo foi compartilhado somente no caminho permitido; memória, banco e corpus permaneceram isolados.
+- A auditoria independente encontrou e o fechamento corrigiu contenção de cada origem/destino allowlisted, exclusão de fixtures na busca textual, triagem de tontura/falta de ar, persistência de sessão interrompida, duração semanal diretamente do onboarding e restauração idempotente da fixture. A migração Room continua coberta por código e compilação, mas não foi exercitada em dispositivo.
 
 ### Verificação, estado e limitações
 
@@ -25,7 +26,7 @@
 - Teste instrumentado `PersistenceInstrumentedTest` compila e foi preparado para Room em memória, mas `connectedDebugAndroidTest` não executou por **No connected devices**. Não há resultado de dispositivo inventado.
 - `assembleDebug` passou no ciclo autônomo. O runner executou duas tarefas consecutivas sem novo prompt (`validate-build` e `refresh-knowledge`), registrou ambas como concluídas e deixou o estado `paused` com próximo índice 2 (`audit-and-document`).
 - O app permanece offline durante o treino. A triagem não substitui avaliação profissional; sem dispositivo não há validação visual/UI nem prova de execução Android em hardware.
-- APK debug: `app/build/outputs/apk/debug/app-debug.apk`, SHA-256 `16BEF809E6892BB8195BEAAA093548FB0F74F58FA7FD8F9CA2594A035476ABF7`.
+- APK debug: `app/build/outputs/apk/debug/app-debug.apk`, SHA-256 `33CA700FEBDF7EFD855BEF85B0F8ED484986B885AF232A8EC9206C67DC313EA6`.
 - Commit publicado em `origin/master`: `d0572d43da5cc54b4999fa4f2ce48851875b149a` (`feat: expand adaptive onboarding and operational framework`).
 
 ### Próximo task autorizado

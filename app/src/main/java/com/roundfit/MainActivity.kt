@@ -100,6 +100,7 @@ private fun RoundFitApp() {
     var latestRecordId by remember { mutableStateOf<Long?>(null) }
     var history by remember { mutableStateOf(emptyList<WorkoutRecordEntity>()) }
     var showHistory by remember { mutableStateOf(false) }
+    var sessionStartedAt by remember { mutableStateOf<Long?>(null) }
     val historySummary = remember(history) { AdaptiveTrainingEngine.summarize(history) }
     val nextProfile = remember(profile, history) { AdaptiveTrainingEngine.profileForNextSession(profile, history) }
     val plan = remember(profile, onboarding, historySummary) {
@@ -117,6 +118,30 @@ private fun RoundFitApp() {
         feltUnwell = false
         feedbackNotes = ""
         latestRecordId = null
+    }
+
+    fun persistInterruptedIfNeeded() {
+        val startedAt = sessionStartedAt ?: return
+        if (latestRecordId != null || state.totalElapsedSeconds <= 0 || state.phase == Phase.COMPLETE) return
+        sessionStartedAt = null
+        val interrupted = WorkoutRecordEntity(
+            startedAtEpochMs = startedAt,
+            durationSeconds = state.totalElapsedSeconds,
+            sessionMinutes = profile.sessionMinutes,
+            goal = profile.goal.name,
+            perceivedEffort = profile.perceivedEffort,
+            completed = false,
+            painReported = painReported,
+            extraRestUsed = extraRestUsed,
+            excessiveFatigue = excessiveFatigue,
+            feltUnwell = feltUnwell,
+            exerciseIds = plan.exercises.joinToString(",") { it.id },
+            interruptedPhase = state.phase.name,
+            notes = feedbackNotes,
+        )
+        scope.launch {
+            historyStore.records.insert(interrupted)
+        }
     }
 
     LaunchedEffect(profileStore) {
@@ -143,6 +168,7 @@ private fun RoundFitApp() {
     LaunchedEffect(state.phase) {
         if (state.phase == Phase.COMPLETE) {
             audio.stop()
+            sessionStartedAt = null
             latestRecordId = historyStore.records.insert(
                 WorkoutRecordEntity(
                     startedAtEpochMs = System.currentTimeMillis(),
@@ -197,6 +223,7 @@ private fun RoundFitApp() {
                         when {
                             state.phase == Phase.COMPLETE || state.phase == Phase.ENDED -> {
                                 audio.stop()
+                                persistInterruptedIfNeeded()
                                 clearSessionFeedback()
                                 state = engine.reset()
                             }
@@ -211,11 +238,12 @@ private fun RoundFitApp() {
                             else -> {
                                 if (state.phase == Phase.PREPARATION && state.totalElapsedSeconds == 0) clearSessionFeedback()
                                 state = engine.start()
+                                if (state.isRunning) sessionStartedAt = System.currentTimeMillis()
                                 if (state.isRunning) audio.start(profile.readiness / 5f)
                             }
                         }
                     },
-                    onReset = { audio.stop(); clearSessionFeedback(); state = engine.reset() },
+                    onReset = { audio.stop(); persistInterruptedIfNeeded(); clearSessionFeedback(); state = engine.reset() },
                     onSkip = { state = engine.skip() },
                 )
             }
