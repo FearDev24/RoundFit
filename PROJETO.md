@@ -1,5 +1,35 @@
 # Round Fit — projeto e auditoria de dependências
 
+## Atualização 004 — animações articuladas, áudio de boxe e autonomia de roadmap
+
+**Data:** 2026-12-10 · **Status:** implementação validada localmente; teste instrumentado compilado sem dispositivo conectado · **Pacote:** `PACOTES_REVISAO/ATUALIZACAO_004.zip`
+
+### Resultado entregue
+
+- O catálogo de 64 exercícios agora possui definições explícitas em `ExerciseAnimationCatalog`, cobrindo 64/64 exercícios e mais de 50 definições com famílias de movimento distintas. `PoseSampler` gera poses articuladas por juntas, com vista frontal/lateral, ciclo contínuo, velocidade de demonstração e conteúdo específico de instrução, erros comuns e alternativa mais fácil.
+- `ExerciseAnimationCard` foi conectado à sessão atual. A demonstração permanece visível quando a sessão está parada/pausada e acompanha o exercício durante o treino; a velocidade pode ser ajustada antes da execução. O texto do timer continua sendo o fallback visual autoritativo.
+- `AdaptiveAudioManager` mantém a reprodução offline e passou a usar loops WAV originais sintetizados localmente (kick, snare, hi-hat, baixo, pad e arpejo), dois players Media3 para crossfade de 650 ms entre níveis de energia, efeitos independentes, volume de música/voz/efeitos, pausa/retomada sincronizada e ducking da música durante voz.
+- O TTS tenta `pt-BR` instalado no dispositivo e retorna falha sem interromper o treino quando o idioma/engine offline não está disponível. A tela mantém nome, instruções, contagem, timer e alternativas como fallback visual; não há API paga nem música comercial.
+- Cues de contagem, preparação, trabalho, recuperação, desaceleração e conclusão são disparados a partir das fases do `WorkoutEngine`, com sino/efeitos locais e transição de energia.
+
+### Autonomia autorizada
+
+- `FEARDEV_AGENT_FRAMEWORK/config/round-fit.json` agora usa tarefas estruturadas com `id`, `objective`, `requirements`, `acceptance_criteria`, `dependencies`, `verification_command`, `max_attempts` e `state`. O runner aceita `-Roadmap`, registra eventos/estado e só executa tarefas com estado `authorized`.
+- O ciclo executado nesta atualização foi `run-project-cycle.ps1 -Roadmap -MaxTasks 2`: `roundfit-animations` e `roundfit-boxing-audio` foram processadas consecutivamente, cada uma com a suíte Gradle como verificação, sem novo prompt entre elas. O estado persistente ficou com `roadmap_index=2`; tarefas de manutenção não foram contadas como desenvolvimento de produto.
+- O framework continua Codex nativo + `mcp-local-rag@0.23.5` + LanceDB, project-scoped e offline-first. Os resultados RAG da Atualização 003 foram preservados; não foi executado benchmark novo nesta atualização.
+
+### Verificação e limitações
+
+- `gradlew.bat ... test`: **34 testes, 0 falhas, 0 erros** somando Debug e Release; inclui 3 testes novos de cobertura e amostragem das animações.
+- `gradlew.bat ... assembleDebug`: passou; APK em `app/build/outputs/apk/debug/app-debug.apk`, SHA-256 `D9F54B61183FE3E8E354234439E3A3783FD1809E79AEF9D85391A11C9FF48637`.
+- `connectedDebugAndroidTest`: compilou o APK de teste, mas não executou por `No connected devices`; não há resultado de emulador/dispositivo inventado. Portanto, sincronização de áudio em hardware, TTS efetivamente instalado, migração Room em runtime e inspeção visual ainda precisam de dispositivo.
+- Não foram produzidos screenshots/vídeos nesta execução. Nenhuma credencial, dado pessoal, mídia comercial ou arquivo de terceiros foi incorporado.
+- O hash do commit final e a confirmação do remoto são registrados no manifesto/relatório do pacote após o commit e push. A entrega externa é somente o ZIP consolidado; ZIPs 001–003 permanecem preservados.
+
+### Próxima tarefa autorizada
+
+`roundfit-roadmap-ui`: continuar UI profissional, calendário, gráficos, conquistas e configurações, preservando o fluxo offline, migrações explícitas e testes por recurso.
+
 ## Atualização 003 — produto adaptativo e framework operacional
 
 **Data:** 2026-12-10 · **Status:** implementação validada localmente; instrumentação compilada sem dispositivo conectado · **Pacote:** `PACOTES_REVISAO/ATUALIZACAO_003.zip`

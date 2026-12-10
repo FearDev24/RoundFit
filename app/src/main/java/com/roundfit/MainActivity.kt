@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.roundfit.audio.AdaptiveAudioManager
+import com.roundfit.animation.ExerciseAnimationCatalog
 import com.roundfit.data.Exercise
 import com.roundfit.data.ExerciseCatalog
 import com.roundfit.data.ImpactPreference
@@ -74,6 +76,7 @@ import com.roundfit.domain.WorkoutState
 import com.roundfit.domain.WeeklyPlan
 import com.roundfit.domain.WeeklyTrainingEngine
 import com.roundfit.ui.RoundFitTheme
+import com.roundfit.ui.ExerciseAnimationCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -110,6 +113,11 @@ private fun RoundFitApp() {
     var state by remember(engine) { mutableStateOf(engine.snapshot()) }
     val audio = remember { AdaptiveAudioManager(context) }
     var showCatalog by remember { mutableStateOf(false) }
+    var animationSpeed by remember { mutableFloatStateOf(0.8f) }
+    val currentExercise = plan.exercises.getOrNull(state.currentExerciseIndex)
+    val currentAnimation = remember(currentExercise) {
+        currentExercise?.let(ExerciseAnimationCatalog::forExercise)
+    }
 
     fun clearSessionFeedback() {
         painReported = false
@@ -187,6 +195,20 @@ private fun RoundFitApp() {
             )
         }
     }
+    LaunchedEffect(state.phase, state.currentExerciseIndex, state.isRunning) {
+        if (!state.isRunning && state.phase != Phase.COMPLETE) return@LaunchedEffect
+        val exercise = plan.exercises.getOrNull(state.currentExerciseIndex)
+        val nextExercise = plan.exercises.getOrNull(state.currentExerciseIndex + 1)
+        val message = when (state.phase) {
+            Phase.COUNTDOWN -> exercise?.let { "Prepare-se para ${it.name}" }
+            Phase.WORK -> exercise?.let { "${it.name}. ${it.instructions}" }
+            Phase.REST -> "Descanse. Próximo movimento: ${nextExercise?.name ?: "recuperação"}."
+            Phase.COOLDOWN -> "Desacelere e respire."
+            Phase.COMPLETE -> "Sessão concluída. Descanse e registre seu feedback."
+            else -> null
+        }
+        message?.let { audio.speak(it) }
+    }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         LazyColumn(
@@ -215,6 +237,17 @@ private fun RoundFitApp() {
                 }
             }
             item { PlanCard(plan) }
+            item {
+                currentAnimation?.let { definition ->
+                    ExerciseAnimationCard(
+                        definition = definition,
+                        isRunning = state.isRunning,
+                        isPreview = !state.isRunning,
+                        speed = animationSpeed,
+                        onSpeedChange = { animationSpeed = it },
+                    )
+                }
+            }
             item {
                 TimerCard(
                     plan = plan,

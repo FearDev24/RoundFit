@@ -34,6 +34,14 @@ Antes de entregar uma atualização:
 
 O pacote de revisão é descartável e está no `.gitignore`.
 
+## Regra permanente de entrega externa
+
+- A revisão externa deve receber exclusivamente um único ZIP autossuficiente por atualização. A resposta final deve apresentar somente o caminho do ZIP consolidado.
+- O ZIP deve conter `RELATORIO.md`, `MANIFESTO.json`, `ALTERACOES.diff`, código/configurações/scripts alterados, evidências, resultados de teste, informações do agente/RAG/roadmap e o APK quando produzido.
+- `AGENTS.md` e `PROJETO.md` entram uma única vez, em `CONTEXTO/AGENTS.md` e `CONTEXTO/PROJETO.md`. Não copie esses arquivos para `CODIGO_ALTERADO/` nem para outra pasta do pacote.
+- Preserve os ZIPs de atualizações anteriores. Antes do handoff, valide automaticamente integridade do ZIP, arquivos obrigatórios, ausência de duplicação, correspondência da documentação com o projeto final, coerência entre manifesto/relatório/commit remoto e ausência de credenciais ou dados pessoais.
+- Não entregue documentos soltos, APK separado ou segundo pacote no handoff externo.
+
 ## Framework local e retomada
 
 - Os papéis são Orquestrador, Desenvolvedor, QA, Auditor e Gestor de conhecimento. As instruções vivem em `FEARDEV_AGENT_FRAMEWORK/agents/`.
@@ -69,6 +77,7 @@ O pacote de revisão é descartável e está no `.gitignore`.
 .\FEARDEV_AGENT_FRAMEWORK\scripts\benchmark-rag.ps1
 .\FEARDEV_AGENT_FRAMEWORK\scripts\test-framework-reuse.ps1
 .\FEARDEV_AGENT_FRAMEWORK\scripts\run-project-cycle.ps1 -MaxTasks 2
+.\FEARDEV_AGENT_FRAMEWORK\scripts\run-project-cycle.ps1 -Roadmap -MaxTasks 2
 ```
 
 O teste instrumentado Room deve ser compilado com `connectedDebugAndroidTest`; se não houver emulador/dispositivo conectado, registrar a limitação sem inventar resultado.
