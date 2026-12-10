@@ -25,6 +25,8 @@
 - Teste instrumentado `PersistenceInstrumentedTest` compila e foi preparado para Room em memória, mas `connectedDebugAndroidTest` não executou por **No connected devices**. Não há resultado de dispositivo inventado.
 - `assembleDebug` passou no ciclo autônomo. O runner executou duas tarefas consecutivas sem novo prompt (`validate-build` e `refresh-knowledge`), registrou ambas como concluídas e deixou o estado `paused` com próximo índice 2 (`audit-and-document`).
 - O app permanece offline durante o treino. A triagem não substitui avaliação profissional; sem dispositivo não há validação visual/UI nem prova de execução Android em hardware.
+- APK debug: `app/build/outputs/apk/debug/app-debug.apk`, SHA-256 `16BEF809E6892BB8195BEAAA093548FB0F74F58FA7FD8F9CA2594A035476ABF7`.
+- Commit publicado em `origin/master`: `d0572d43da5cc54b4999fa4f2ce48851875b149a` (`feat: expand adaptive onboarding and operational framework`).
 
 ### Próximo task autorizado
 
