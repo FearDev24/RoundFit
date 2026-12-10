@@ -16,3 +16,7 @@ PACOTES_REVISAO/
 *.keystore
 secrets.properties
 
+# Local, reusable agent framework and project-only MCP wiring.
+FEARDEV_AGENT_FRAMEWORK/
+.codex/config.toml
+

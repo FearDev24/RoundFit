@@ -76,6 +76,24 @@ object ExerciseCatalog {
         difficulty: Int,
         impact: Impact,
         vararg muscles: String,
-    ) = Exercise(id, name, instructions, category, difficulty, impact, muscles.toList())
+    ): Exercise {
+        val muscleText = muscles.joinToString(" ").lowercase()
+        val restrictions = buildSet {
+            if (impact != Impact.LOW) {
+                add(Limitation.IMPACT)
+                if (impact == Impact.HIGH) {
+                    add(Limitation.KNEE)
+                    add(Limitation.ANKLE)
+                }
+            }
+            if (category == "Pernas" || muscleText.contains("quadríceps") || muscleText.contains("glúteos")) add(Limitation.KNEE)
+            if (category == "Core" || category == "Costas" || muscleText.contains("lombar")) add(Limitation.BACK)
+            if (muscleText.contains("ombros") || muscleText.contains("tríceps") || muscleText.contains("serrátil")) {
+                add(Limitation.WRIST)
+                add(Limitation.SHOULDER)
+            }
+        }
+        return Exercise(id, name, instructions, category, difficulty, impact, muscles.toList(), restrictions)
+    }
 }
 

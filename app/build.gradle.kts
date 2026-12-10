@@ -4,6 +4,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+apply(plugin = "com.google.devtools.ksp")
+
 android {
     namespace = "com.roundfit"
     compileSdk = 36
@@ -51,6 +53,10 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
+    implementation("androidx.room:room-runtime:2.8.4")
+    implementation("androidx.room:room-ktx:2.8.4")
+    add("ksp", "androidx.room:room-compiler:2.8.4")
 
     implementation("androidx.compose.runtime:runtime:1.7.6")
     implementation("androidx.compose.ui:ui:1.7.6")

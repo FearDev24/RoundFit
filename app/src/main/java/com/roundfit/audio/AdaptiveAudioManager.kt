@@ -36,6 +36,15 @@ class AdaptiveAudioManager(context: Context) {
         GeneratedAudio.playTone(high)
     }
 
+    fun pause() {
+        player.pause()
+    }
+
+    fun stop() {
+        player.stop()
+        player.clearMediaItems()
+    }
+
     fun release() {
         player.release()
     }

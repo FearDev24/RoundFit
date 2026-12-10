@@ -8,6 +8,8 @@ Round Fit é um treinador intervalado offline para exercícios com peso corporal
 2. Execute `gradlew.bat test` para os testes unitários.
 3. Execute `gradlew.bat assembleDebug` para gerar o APK de revisão.
 
+Para retomar o contexto de engenharia local, execute `powershell -ExecutionPolicy Bypass -File .\FEARDEV_AGENT_FRAMEWORK\scripts\resume-roundfit.ps1`. O índice opcional do projeto usa `mcp-local-rag` e fica isolado em `FEARDEV_AGENT_FRAMEWORK/state/`; ele não altera a configuração global do Codex.
+
 O app não exige conta, API, backend ou conexão durante o treino. O catálogo foi incorporado como dados locais revisados; não há GIFs, animações pagas ou mídias de terceiros no APK.
 
 ## Decisões de integração

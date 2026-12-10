@@ -1,5 +1,57 @@
 # Round Fit — projeto e auditoria de dependências
 
+## Atualização 002 — framework FEARDEV e motor seguro
+
+**Data:** 2026-12-10 · **Status:** implementada e validada localmente · **Pacote:** `PACOTES_REVISAO/ATUALIZACAO_002.zip`
+
+### Infraestrutura mínima escolhida
+
+O piloto usa o Codex nativo como orquestrador e `mcp-local-rag` como único RAG instalado. O RAG roda localmente via Node/npx, usa LanceDB, busca semântica + lexical e um modelo local em cache. O `BASE_DIR` limita a indexação ao corpus do Round Fit. Papéis, memória por projeto, script de retomada e benchmark vivem em `FEARDEV_AGENT_FRAMEWORK/`; esse diretório e o MCP project-scoped não alteram a configuração global do Codex.
+
+| Candidato auditado | Licença / encaixe observado | Decisão 002 |
+|---|---|---|
+| [openai/codex](https://github.com/openai/codex) | Apache-2.0; agente local de programação, compatível com Windows | Orquestrador nativo; não instalar outro wrapper |
+| [obra/superpowers](https://github.com/obra/superpowers) | MIT; metodologia de skills, planos, worktrees e subagentes | Não instalado; sobreposição com o workflow local |
+| [gsd-build/get-shit-done](https://github.com/gsd-build/get-shit-done) | MIT, mas o repositório indica migração para `open-gsd/gsd-core` e foco em outro host | Não instalar o repositório legado |
+| [cocoindex-io/cocoindex-code](https://github.com/cocoindex-io/cocoindex-code) | Apache-2.0; busca AST/semântica, mas traz uma pilha Python/embeddings maior | Não adotado no piloto Windows mínimo |
+| [shinpr/mcp-local-rag](https://github.com/shinpr/mcp-local-rag) | MIT; Node local, sem banco/daemon externo, LanceDB e limite `BASE_DIR` | Adotado; benchmark de 20 consultas executado |
+| [giuseppeferretti/sqlite-rag-mcp](https://github.com/giuseppeferretti/sqlite-rag-mcp) | MIT; Python, SQLite/FTS5/sqlite-vec, baixa atividade observada | Não adotado; adiciona Python e instalação por clone |
+| [hriprsd/RAGdoll](https://github.com/hriprsd/RAGdoll) | MIT; local/ONNX, mas Python 3.11 e instalação maior | Não adotado; redundante para este escopo |
+| [ollama/ollama](https://github.com/ollama/ollama) | MIT; runtime local útil, mas exige modelos e mais RAM/disco | Não instalar agora; não necessário para o RAG escolhido |
+| [asg017/sqlite-vec](https://github.com/asg017/sqlite-vec) | Apache-2.0/MIT; extensão C local, ainda pré-1.0 | Não instalar separadamente; o RAG já abstrai o armazenamento |
+| [cli/cli](https://github.com/cli/cli) | MIT; automação GitHub para issues/PR | Não instalado; push Git existente é suficiente nesta atualização |
+
+Nenhum serviço pago foi adicionado. A configuração global existente foi lida para preservar contexto e não foi modificada.
+
+### Entregas funcionais
+
+- Onboarding local: nome opcional, frequência semanal e equipamento; persistência em DataStore.
+- Motor semanal adaptável por objetivo e frequência, mantendo duração escolhida.
+- Feedback pós-sessão: dor/desconforto, descanso extra e observações; histórico em Room.
+- Duração corrigida para 5/10/15/20 minutos com orçamento explícito e seleção que cabe no total.
+- Fases explícitas: preparação, aquecimento, contagem, trabalho, recuperação, pausa, desaceleração, concluído e encerrado.
+- Relógio monotônico para retomar corretamente após pausa/ciclo de vida.
+- Limitações conservadoras por exercício; quando todas as opções conflitam, o plano é indisponível e não usa fallback incompatível.
+- Configuração de perfil e objetivo na UI Compose, com áudio local e catálogo offline preservados.
+
+### Benchmark local de recuperação
+
+O corpus foi construído de 22 documentos de código/documentação, totalizando 442 chunks. Foram executadas 20 consultas naturais, comparando `mcp-local-rag` com baseline textual top-5.
+
+- RAG encontrou pelo menos um arquivo esperado em **10/20** consultas.
+- Baseline textual encontrou pelo menos um arquivo esperado em **16/20**.
+- Latência média medida: **2.212,8 ms** para RAG e **21,7 ms** para baseline.
+- O resultado mostra que o RAG está funcional e isolado, mas ainda não substitui busca textual para nomes exatos de arquivos; consultas multi-entidade e alguns símbolos Kotlin ficaram abaixo do baseline.
+- Evidências regeneráveis: `FEARDEV_AGENT_FRAMEWORK/state/round-fit/benchmark-summary.md` e `benchmark-results.json` (não versionados).
+
+### Persistência, segurança e limitações
+
+DataStore e Room compilam, porém ainda faltam testes instrumentados de migração/banco e uma tela dedicada de histórico. O áudio é sintetizado localmente; não há sincronização de conta. As restrições são heurísticas conservadoras e não substituem avaliação profissional. O benchmark local não deve ser interpretado como avaliação geral do RAG fora deste corpus.
+
+## Próximo task recomendado
+
+Adicionar testes instrumentados para Room/DataStore e uma tela de histórico semanal; depois repetir o benchmark com consultas de símbolos e caminhos, antes de distribuir o APK.
+
 **Atualização:** 001 · **Data da auditoria:** 2026-12-10 · **Status:** fundação funcional implementada
 
 ## Resumo técnico
@@ -31,10 +83,10 @@ As dependências são bibliotecas gratuitas distribuídas pelo Google Maven/Mave
 
 ### Segurança e manutenção
 
-- Dados de prontidão e histórico ainda ficam apenas em memória nesta fundação; nenhum dado pessoal é enviado.
+- Perfil de prontidão/onboarding e histórico de treino ficam em DataStore/Room locais; nenhum dado pessoal é enviado.
 - O motor de treino é determinístico e testado com JUnit.
 - O pacote `PACOTES_REVISAO/` é ignorado pelo Git e não participa da execução.
-- Próximo passo: persistência local explícita e testes de UI/instrumentação antes de distribuição.
+- Próximo passo: testes de UI/instrumentação e tela de histórico antes de distribuição.
 
 ## Componentes adotados
 
@@ -46,13 +98,16 @@ As dependências são bibliotecas gratuitas distribuídas pelo Google Maven/Mave
 | Material 3 | 1.3.1 | Google Maven | Apache-2.0 |
 | AndroidX Activity | 1.9.3 | Google Maven | Apache-2.0 |
 | AndroidX Lifecycle | 2.8.7 | Google Maven | Apache-2.0 |
+| AndroidX DataStore Preferences | 1.1.1 | Google Maven | Apache-2.0 |
+| AndroidX Room Runtime/KTX | 2.8.4 | Google Maven | Apache-2.0 |
+| KSP | 2.2.21-2.0.4 | Maven Central | Apache-2.0 |
 | AndroidX Media3 ExoPlayer/Common | 1.5.1 | Google Maven | Apache-2.0 |
 
 ## Evidência desta atualização
 
 - Catálogo local: 64 exercícios.
-- Testes unitários: `gradlew.bat test --rerun-tasks` passou em Debug e Release; 5 testes, 0 falhas, 0 erros e 0 ignorados em cada variante.
-- Compilação: `gradlew.bat assembleDebug` passou; APK em `app/build/outputs/apk/debug/app-debug.apk`, SHA-256 `7857AF698D739D397702D8130AA78AE7A1D1C130014EC3EBD2079D71AB0DDBB3`.
+- Testes unitários: `gradlew.bat test --rerun-tasks` passou em Debug e Release; 8 testes por variante (16 casos reportados), 0 falhas, 0 erros e 0 ignorados.
+- Compilação: `gradlew.bat assembleDebug --rerun-tasks` passou; APK em `app/build/outputs/apk/debug/app-debug.apk`, SHA-256 `A6F6291C3220F67B1662EA31C569619260816E06649E76E32FA08E78CF63E7C9`.
 - Segurança: varredura por credenciais, tokens, chaves privadas e dados pessoais não encontrou valores sensíveis no código.
 - Commit de implementação enviado: `d4f5996c795405c3a1d4c59f0087460b7c380728` (`feat: bootstrap offline adaptive Round Fit trainer`).
 - Push confirmado em `origin/master`, sem force push. A atualização documental final será registrada no pacote de revisão.
