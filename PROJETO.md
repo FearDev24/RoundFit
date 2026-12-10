@@ -24,7 +24,7 @@
 - `gradlew.bat ... assembleDebug`: passou; APK em `app/build/outputs/apk/debug/app-debug.apk`, SHA-256 `D9F54B61183FE3E8E354234439E3A3783FD1809E79AEF9D85391A11C9FF48637`.
 - `connectedDebugAndroidTest`: compilou o APK de teste, mas não executou por `No connected devices`; não há resultado de emulador/dispositivo inventado. Portanto, sincronização de áudio em hardware, TTS efetivamente instalado, migração Room em runtime e inspeção visual ainda precisam de dispositivo.
 - Não foram produzidos screenshots/vídeos nesta execução. Nenhuma credencial, dado pessoal, mídia comercial ou arquivo de terceiros foi incorporado.
-- O hash do commit final e a confirmação do remoto são registrados no manifesto/relatório do pacote após o commit e push. A entrega externa é somente o ZIP consolidado; ZIPs 001–003 permanecem preservados.
+- Commit de implementação atual: `f5ad881` (`feat: add articulated exercise animations and boxing audio`); o hash completo e a confirmação do remoto serão registrados no manifesto/relatório do pacote. A entrega externa é somente o ZIP consolidado; ZIPs 001–003 permanecem preservados.
 
 ### Próxima tarefa autorizada
 
