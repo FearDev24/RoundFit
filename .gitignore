@@ -1,0 +1,18 @@
+.gradle/
+.gradle-local/
+.idea/
+local.properties
+*.iml
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Review packages are disposable and must never enter source control.
+PACOTES_REVISAO/
+
+# Local secrets and machine-specific files.
+*.jks
+*.keystore
+secrets.properties
+

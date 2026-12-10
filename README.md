@@ -1,0 +1,21 @@
+# Round Fit
+
+Round Fit é um treinador intervalado offline para exercícios com peso corporal. O primeiro incremento entrega um motor de rounds configurável, adaptação por prontidão/recuperação/esforço percebido, catálogo local em português brasileiro e áudio original sintetizado no dispositivo.
+
+## Executar
+
+1. Abra o diretório no Android Studio com JDK 17.
+2. Execute `gradlew.bat test` para os testes unitários.
+3. Execute `gradlew.bat assembleDebug` para gerar o APK de revisão.
+
+O app não exige conta, API, backend ou conexão durante o treino. O catálogo foi incorporado como dados locais revisados; não há GIFs, animações pagas ou mídias de terceiros no APK.
+
+## Decisões de integração
+
+- Free Exercise DB foi usado como referência de catálogo e nomenclatura; as instruções exibidas no app foram reescritas e revisadas em português.
+- SimpleHIIT, OpenHIIT e `interval-timer-app` serviram apenas como referências funcionais e arquiteturais. Nenhum código GPL foi incorporado.
+- Media3 é usado para tocar o arquivo WAV original gerado localmente pelo app; os sinais de contagem são sintetizados com APIs nativas.
+- Lottie e Rive permanecem avaliados, mas não são dependências do primeiro incremento: as animações do produto serão próprias e auditáveis.
+
+Consulte [PROJETO.md](PROJETO.md) para a auditoria e as atribuições completas.
+
