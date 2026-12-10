@@ -27,7 +27,7 @@
 - `assembleDebug` passou no ciclo autônomo. O runner executou duas tarefas consecutivas sem novo prompt (`validate-build` e `refresh-knowledge`), registrou ambas como concluídas e deixou o estado `paused` com próximo índice 2 (`audit-and-document`).
 - O app permanece offline durante o treino. A triagem não substitui avaliação profissional; sem dispositivo não há validação visual/UI nem prova de execução Android em hardware.
 - APK debug: `app/build/outputs/apk/debug/app-debug.apk`, SHA-256 `33CA700FEBDF7EFD855BEF85B0F8ED484986B885AF232A8EC9206C67DC313EA6`.
-- Commit publicado em `origin/master`: `d0572d43da5cc54b4999fa4f2ce48851875b149a` (`feat: expand adaptive onboarding and operational framework`).
+- Commits publicados em `origin/master`: `d0572d43da5cc54b4999fa4f2ce48851875b149a` e fechamento `6df74036d51c979d9e86ee984ef4951acb9ab101` (`fix: close update 003 audit findings`).
 
 ### Próximo task autorizado
 
