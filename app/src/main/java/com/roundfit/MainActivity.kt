@@ -55,11 +55,14 @@ import androidx.compose.ui.unit.sp
 import com.roundfit.audio.AdaptiveAudioManager
 import com.roundfit.data.Exercise
 import com.roundfit.data.ExerciseCatalog
+import com.roundfit.data.ImpactPreference
 import com.roundfit.data.Limitation
 import com.roundfit.data.OnboardingProfile
 import com.roundfit.data.ProfileStore
+import com.roundfit.data.TriageStatus
 import com.roundfit.data.WorkoutRecordEntity
 import com.roundfit.data.WorkoutHistoryStore
+import com.roundfit.domain.AdaptiveTrainingEngine
 import com.roundfit.domain.AdaptivePlanner
 import com.roundfit.domain.Phase
 import com.roundfit.domain.ReadinessProfile
@@ -68,6 +71,7 @@ import com.roundfit.domain.WorkoutDurations
 import com.roundfit.domain.WorkoutEngine
 import com.roundfit.domain.WorkoutPlan
 import com.roundfit.domain.WorkoutState
+import com.roundfit.domain.WeeklyPlan
 import com.roundfit.domain.WeeklyTrainingEngine
 import com.roundfit.ui.RoundFitTheme
 import kotlinx.coroutines.delay
@@ -90,19 +94,39 @@ private fun RoundFitApp() {
     var onboarding by remember { mutableStateOf(OnboardingProfile()) }
     var painReported by remember { mutableStateOf(false) }
     var extraRestUsed by remember { mutableStateOf(false) }
+    var excessiveFatigue by remember { mutableStateOf(false) }
+    var feltUnwell by remember { mutableStateOf(false) }
     var feedbackNotes by remember { mutableStateOf("") }
     var latestRecordId by remember { mutableStateOf<Long?>(null) }
-    val plan = remember(profile) { AdaptivePlanner.build(ExerciseCatalog.all, profile) }
+    var history by remember { mutableStateOf(emptyList<WorkoutRecordEntity>()) }
+    var showHistory by remember { mutableStateOf(false) }
+    val historySummary = remember(history) { AdaptiveTrainingEngine.summarize(history) }
+    val nextProfile = remember(profile, history) { AdaptiveTrainingEngine.profileForNextSession(profile, history) }
+    val plan = remember(profile, onboarding, historySummary) {
+        AdaptivePlanner.build(ExerciseCatalog.all, nextProfile, onboarding, historySummary.recentExerciseIds)
+    }
     val engine = remember(plan) { WorkoutEngine(plan) }
     var state by remember(engine) { mutableStateOf(engine.snapshot()) }
     val audio = remember { AdaptiveAudioManager(context) }
     var showCatalog by remember { mutableStateOf(false) }
+
+    fun clearSessionFeedback() {
+        painReported = false
+        extraRestUsed = false
+        excessiveFatigue = false
+        feltUnwell = false
+        feedbackNotes = ""
+        latestRecordId = null
+    }
 
     LaunchedEffect(profileStore) {
         profileStore.profileFlow.collect { loaded -> profile = loaded }
     }
     LaunchedEffect(profileStore) {
         profileStore.onboardingFlow.collect { loaded -> onboarding = loaded }
+    }
+    LaunchedEffect(historyStore) {
+        historyStore.records.recentFlow().collect { loaded -> history = loaded }
     }
     DisposableEffect(audio) { onDispose { audio.release() } }
     LaunchedEffect(engine) {
@@ -129,6 +153,9 @@ private fun RoundFitApp() {
                     completed = true,
                     painReported = painReported,
                     extraRestUsed = extraRestUsed,
+                    excessiveFatigue = excessiveFatigue,
+                    feltUnwell = feltUnwell,
+                    exerciseIds = plan.exercises.joinToString(",") { it.id },
                     notes = feedbackNotes,
                 ),
             )
@@ -142,9 +169,11 @@ private fun RoundFitApp() {
         ) {
             item { Header() }
             item {
-                OnboardingCard(onboarding) { updated ->
+                OnboardingCard(onboarding, editable = !state.isRunning && state.phase != Phase.PAUSED) { updated ->
                     onboarding = updated
+                    profile = profile.copy(goal = updated.objective, sessionMinutes = updated.availableMinutes, limitations = updated.limitations)
                     scope.launch { profileStore.saveOnboarding(updated) }
+                    scope.launch { profileStore.save(profile) }
                 }
             }
             item {
@@ -153,7 +182,12 @@ private fun RoundFitApp() {
                     scope.launch { profileStore.save(updated) }
                 }
             }
-            item { WeeklyCard(WeeklyTrainingEngine.plan(profile, onboarding)) }
+            item { WeeklyCard(WeeklyTrainingEngine.plan(profile, onboarding, historySummary)) }
+            item {
+                AdaptiveTrainingEngine.safetyMessage(historySummary)?.let { message ->
+                    SafetyCard(message)
+                }
+            }
             item { PlanCard(plan) }
             item {
                 TimerCard(
@@ -163,6 +197,7 @@ private fun RoundFitApp() {
                         when {
                             state.phase == Phase.COMPLETE || state.phase == Phase.ENDED -> {
                                 audio.stop()
+                                clearSessionFeedback()
                                 state = engine.reset()
                             }
                             state.isRunning -> {
@@ -174,12 +209,13 @@ private fun RoundFitApp() {
                                 if (state.isRunning) audio.start(profile.readiness / 5f)
                             }
                             else -> {
+                                if (state.phase == Phase.PREPARATION && state.totalElapsedSeconds == 0) clearSessionFeedback()
                                 state = engine.start()
                                 if (state.isRunning) audio.start(profile.readiness / 5f)
                             }
                         }
                     },
-                    onReset = { audio.stop(); state = engine.reset() },
+                    onReset = { audio.stop(); clearSessionFeedback(); state = engine.reset() },
                     onSkip = { state = engine.skip() },
                 )
             }
@@ -187,13 +223,17 @@ private fun RoundFitApp() {
                 FeedbackCard(
                     painReported = painReported,
                     extraRestUsed = extraRestUsed,
+                    excessiveFatigue = excessiveFatigue,
+                    feltUnwell = feltUnwell,
                     notes = feedbackNotes,
                     onPainChanged = { painReported = it },
                     onRestChanged = { extraRestUsed = it },
+                    onFatigueChanged = { excessiveFatigue = it },
+                    onUnwellChanged = { feltUnwell = it },
                     onNotesChanged = { feedbackNotes = it },
                     onSave = {
                         latestRecordId?.let { id ->
-                            scope.launch { historyStore.records.updateFeedback(id, painReported, extraRestUsed, feedbackNotes) }
+                            scope.launch { historyStore.records.updateFeedback(id, painReported, extraRestUsed, excessiveFatigue, feltUnwell, feedbackNotes) }
                         }
                     },
                     canSave = latestRecordId != null,
@@ -204,6 +244,12 @@ private fun RoundFitApp() {
                     Text(if (showCatalog) "Ocultar catálogo" else "Explorar catálogo · ${ExerciseCatalog.all.size} exercícios")
                 }
             }
+            item {
+                OutlinedButton(onClick = { showHistory = !showHistory }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (showHistory) "Ocultar histórico" else "Ver histórico")
+                }
+            }
+            if (showHistory) item { HistoryCard(history) }
             if (showCatalog) items(ExerciseCatalog.all) { exercise -> ExerciseRow(exercise) }
             item {
                 Text(
@@ -227,41 +273,127 @@ private fun Header() {
 }
 
 @Composable
-private fun OnboardingCard(profile: OnboardingProfile, onChange: (OnboardingProfile) -> Unit) {
+private fun OnboardingCard(profile: OnboardingProfile, editable: Boolean, onChange: (OnboardingProfile) -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Seu ponto de partida", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("Esses dados ficam somente no aparelho e podem ser ajustados depois.", style = MaterialTheme.typography.bodySmall)
+            Text("Avaliação inicial", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Dados ficam somente neste aparelho. O Round Fit não diagnostica nem usa IMC para definir intensidade.", style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(
                 value = profile.displayName,
                 onValueChange = { onChange(profile.copy(displayName = it, completed = true)) },
                 label = { Text("Como podemos chamar você?") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
+                enabled = editable,
             )
-            Text("Frequência semanal", style = MaterialTheme.typography.labelLarge)
-            ChipRows((1..7).map { it to "$it ${if (it == 1) "dia" else "dias"}" }, profile.weeklySessions) {
-                onChange(profile.copy(weeklySessions = it, completed = true))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = profile.age.takeIf { it > 0 }?.toString().orEmpty(),
+                    onValueChange = { onChange(profile.copy(age = it.toIntOrNull()?.coerceIn(0, 120) ?: 0, completed = true)) },
+                    label = { Text("Idade") },
+                    singleLine = true,
+                    enabled = editable,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(
+                    value = profile.weightKg.takeIf { it > 0 }?.toString().orEmpty(),
+                    onValueChange = { onChange(profile.copy(weightKg = it.replace(',', '.').toFloatOrNull()?.coerceIn(0f, 500f) ?: 0f, completed = true)) },
+                    label = { Text("Peso kg") },
+                    singleLine = true,
+                    enabled = editable,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(
+                    value = profile.heightCm.takeIf { it > 0 }?.toString().orEmpty(),
+                    onValueChange = { onChange(profile.copy(heightCm = it.replace(',', '.').toFloatOrNull()?.coerceIn(0f, 260f) ?: 0f, completed = true)) },
+                    label = { Text("Altura cm") },
+                    singleLine = true,
+                    enabled = editable,
+                    modifier = Modifier.weight(1f),
+                )
             }
+            Text("Objetivos", style = MaterialTheme.typography.labelLarge)
+            ChipRows(TrainingGoal.entries.map { it to it.label() }, profile.objective, enabled = editable) {
+                onChange(profile.copy(objective = it, completed = true))
+            }
+            Text("Experiência esportiva: ${profile.sportsExperience}/5", style = MaterialTheme.typography.labelLarge)
+            Slider(value = profile.sportsExperience.toFloat(), onValueChange = { onChange(profile.copy(sportsExperience = it.toInt().coerceIn(1, 5), completed = true)) }, valueRange = 1f..5f, steps = 3, enabled = editable)
+            Text("Condicionamento atual: ${profile.conditioning}/5", style = MaterialTheme.typography.labelLarge)
+            Slider(value = profile.conditioning.toFloat(), onValueChange = { onChange(profile.copy(conditioning = it.toInt().coerceIn(1, 5), completed = true)) }, valueRange = 1f..5f, steps = 3, enabled = editable)
+            Text("Meses de sedentarismo: ${profile.sedentaryMonths}", style = MaterialTheme.typography.bodySmall)
+            Slider(value = profile.sedentaryMonths.toFloat(), onValueChange = { onChange(profile.copy(sedentaryMonths = it.toInt().coerceAtLeast(0), completed = true)) }, valueRange = 0f..60f, steps = 59, enabled = editable)
+            Text("Limitações físicas", style = MaterialTheme.typography.labelLarge)
+            MultiChipRows(Limitation.entries.map { it to it.label() }, profile.limitations, enabled = editable) { limitation ->
+                onChange(profile.copy(limitations = if (limitation in profile.limitations) profile.limitations - limitation else profile.limitations + limitation, completed = true))
+            }
+            OutlinedTextField(
+                value = profile.healthConditions,
+                onValueChange = { onChange(profile.copy(healthConditions = it, completed = true)) },
+                label = { Text("Condições de saúde relevantes (opcional)") },
+                minLines = 2,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = editable,
+            )
+            OutlinedTextField(
+                value = profile.effortSymptoms,
+                onValueChange = { onChange(profile.copy(effortSymptoms = it, completed = true)) },
+                label = { Text("Sintomas durante esforço (opcional)") },
+                minLines = 2,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = editable,
+            )
+            if (profile.triageStatus != TriageStatus.READY) {
+                Text(profile.triageMessage, color = if (profile.triageStatus == TriageStatus.STOP_AND_SEEK_CARE) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary)
+            }
+            Text("Preferência de impacto", style = MaterialTheme.typography.labelLarge)
+            ChipRows(ImpactPreference.entries.map { it to it.label() }, profile.impactPreference, enabled = editable) {
+                onChange(profile.copy(impactPreference = it, completed = true))
+            }
+            Text("Espaço: ${profile.spaceAvailable}", style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Pequeno espaço", "Sala ampla", "Área externa").forEach { space ->
+                    FilterChip(selected = profile.spaceAvailable == space, enabled = editable, onClick = { onChange(profile.copy(spaceAvailable = space, completed = true)) }, label = { Text(space, fontSize = 11.sp) })
+                }
+            }
+            Text("Tempo disponível: ${profile.availableMinutes} min", style = MaterialTheme.typography.labelLarge)
+            ChipRows(WorkoutDurations.options.map { it to "$it min" }, profile.availableMinutes, enabled = editable) {
+                onChange(profile.copy(availableMinutes = it, completed = true))
+            }
+            Text("Dias escolhidos", style = MaterialTheme.typography.labelLarge)
+            MultiChipRows((1..7).map { it to dayLabel(it) }, profile.selectedDays, enabled = editable) { day ->
+                val next = if (day in profile.selectedDays) profile.selectedDays - day else profile.selectedDays + day
+                onChange(profile.copy(selectedDays = next.ifEmpty { profile.selectedDays }, weeklySessions = next.size.coerceIn(1, 7), completed = true))
+            }
+            Text("Horário preferencial: ${profile.preferredHour.toString().padStart(2, '0')}:00", style = MaterialTheme.typography.labelLarge)
+            Slider(value = profile.preferredHour.toFloat(), onValueChange = { onChange(profile.copy(preferredHour = it.toInt().coerceIn(0, 23), completed = true)) }, valueRange = 0f..23f, steps = 22, enabled = editable)
             Text("Equipamento principal: ${profile.equipment}", style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("Peso corporal", "Faixa elástica", "Academia").forEach { equipment ->
-                    FilterChip(selected = profile.equipment == equipment, onClick = { onChange(profile.copy(equipment = equipment, completed = true)) }, label = { Text(equipment, fontSize = 11.sp) })
+                    FilterChip(selected = profile.equipment == equipment, enabled = editable, onClick = { onChange(profile.copy(equipment = equipment, completed = true)) }, label = { Text(equipment, fontSize = 11.sp) })
                 }
             }
+            if (!editable) Text("Finalize ou pause a sessão para editar a avaliação.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
         }
     }
 }
 
 @Composable
-private fun WeeklyCard(sessions: List<com.roundfit.domain.WeeklySession>) {
+private fun WeeklyCard(plan: WeeklyPlan) {
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF202A3A))) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Semana adaptável", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            sessions.forEach { session ->
+            Text("Semana ${plan.weekNumber}/12 · ${plan.stage.label()}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            plan.sessions.forEach { session ->
                 Text("${session.dayOfWeek}º dia  •  ${session.label}  •  ${session.minutes} min", style = MaterialTheme.typography.bodySmall)
             }
+            Text(plan.todaySession?.let { "Hoje: ${it.label}." } ?: "Hoje é dia de recuperação planejada.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
+    }
+}
+
+@Composable
+private fun SafetyCard(message: String) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+        Text(message, modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onErrorContainer)
     }
 }
 
@@ -269,9 +401,13 @@ private fun WeeklyCard(sessions: List<com.roundfit.domain.WeeklySession>) {
 private fun FeedbackCard(
     painReported: Boolean,
     extraRestUsed: Boolean,
+    excessiveFatigue: Boolean,
+    feltUnwell: Boolean,
     notes: String,
     onPainChanged: (Boolean) -> Unit,
     onRestChanged: (Boolean) -> Unit,
+    onFatigueChanged: (Boolean) -> Unit,
+    onUnwellChanged: (Boolean) -> Unit,
     onNotesChanged: (String) -> Unit,
     onSave: () -> Unit,
     canSave: Boolean,
@@ -287,6 +423,14 @@ private fun FeedbackCard(
                 Checkbox(checked = extraRestUsed, onCheckedChange = onRestChanged)
                 Text("Precisei de descanso extra")
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = excessiveFatigue, onCheckedChange = onFatigueChanged)
+                Text("Terminei com cansaço excessivo")
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = feltUnwell, onCheckedChange = onUnwellChanged)
+                Text("Tive mal-estar")
+            }
             OutlinedTextField(
                 value = notes,
                 onValueChange = onNotesChanged,
@@ -295,6 +439,36 @@ private fun FeedbackCard(
                 modifier = Modifier.fillMaxWidth(),
             )
             Button(onClick = onSave, enabled = canSave, modifier = Modifier.fillMaxWidth()) { Text("Salvar feedback") }
+        }
+    }
+}
+
+@Composable
+private fun HistoryCard(records: List<WorkoutRecordEntity>) {
+    val dateFormat = remember { java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault()) }
+    val completed = records.count { it.completed }
+    val averageEffort = records.map { it.perceivedEffort }.average().takeUnless { it.isNaN() } ?: 0.0
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Histórico", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("$completed concluídas · esforço médio ${"%.1f".format(averageEffort)}/10", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            if (records.isEmpty()) {
+                Text("Nenhuma sessão persistida ainda.", style = MaterialTheme.typography.bodySmall)
+            } else {
+                records.take(10).forEach { record ->
+                    val flags = listOfNotNull(
+                        if (record.painReported) "dor" else null,
+                        if (record.excessiveFatigue) "cansaço" else null,
+                        if (record.feltUnwell) "mal-estar" else null,
+                        if (record.extraRestUsed) "descanso extra" else null,
+                    ).joinToString(", ")
+                    Text(
+                        "${dateFormat.format(java.util.Date(record.startedAtEpochMs))} · ${record.goal} · ${record.durationSeconds / 60} min · ${if (record.completed) "concluída" else "interrompida"} · esforço ${record.perceivedEffort}/10${if (flags.isNotBlank()) " · $flags" else ""}",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (record.notes.isNotBlank()) Text(record.notes, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
+                }
+            }
         }
     }
 }
@@ -342,6 +516,19 @@ private fun <T> ChipRows(options: List<Pair<T, String>>, selected: T, enabled: B
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { (value, label) ->
                     FilterChip(selected = value == selected, enabled = enabled, onClick = { onSelect(value) }, label = { Text(label, fontSize = 11.sp) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T> MultiChipRows(options: List<Pair<T, String>>, selected: Set<T>, enabled: Boolean = true, onSelect: (T) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        options.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { (value, label) ->
+                    FilterChip(selected = value in selected, enabled = enabled, onClick = { onSelect(value) }, label = { Text(label, fontSize = 11.sp) })
                 }
             }
         }
@@ -457,4 +644,27 @@ private fun TrainingGoal.label(): String = when (this) {
     TrainingGoal.MOBILITY -> "Mobilidade"
     TrainingGoal.BOXING -> "Boxe"
     TrainingGoal.ACTIVE_RECOVERY -> "Recuperação"
+}
+
+private fun ImpactPreference.label(): String = when (this) {
+    ImpactPreference.ANY -> "Qualquer"
+    ImpactPreference.LOW_ONLY -> "Baixo impacto"
+    ImpactPreference.NO_JUMPING -> "Sem saltos"
+}
+
+private fun com.roundfit.domain.TrainingStage.label(): String = when (this) {
+    com.roundfit.domain.TrainingStage.READAPTATION -> "readaptação"
+    com.roundfit.domain.TrainingStage.CONDITIONING -> "condicionamento"
+    com.roundfit.domain.TrainingStage.INTENSIFICATION -> "intensificação"
+    com.roundfit.domain.TrainingStage.CONTINUOUS_EVOLUTION -> "evolução contínua"
+}
+
+private fun dayLabel(day: Int): String = when (day) {
+    1 -> "Seg"
+    2 -> "Ter"
+    3 -> "Qua"
+    4 -> "Qui"
+    5 -> "Sex"
+    6 -> "Sáb"
+    else -> "Dom"
 }

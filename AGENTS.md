@@ -50,3 +50,26 @@ O pacote de revisão é descartável e está no `.gitignore`.
 - As limitações são metadados conservadores, não diagnóstico médico. Se não houver exercício compatível, a sessão permanece indisponível; nunca usar fallback que ignore a limitação.
 - Perfil/onboarding ficam no DataStore local. Histórico, feedback de dor/descanso e observações ficam no Room local.
 
+## Atualização 003 — onboarding, adaptação e operação segura
+
+- O onboarding deve coletar nome opcional, idade, peso, altura, objetivo, experiência esportiva, meses sedentários, condicionamento, limitações, condições de saúde, sintomas no esforço, preferência de impacto, espaço, minutos disponíveis, dias/ frequência semanal, horário preferido e equipamento.
+- Peso e altura são dados de contexto; não calcular IMC nem usar IMC para definir intensidade. A triagem é conservadora, não diagnostica nem libera clinicamente: sinais de alerta interrompem progressão e orientam atendimento profissional. A recomendação é coerente com a progressão gradual da [OMS](https://www.who.int/publications/i/item/9789240015128) e com os sinais de alerta descritos pela [American Heart Association](https://www.heart.org/en/health-topics/cardiac-rehab/getting-physically-active/develop-a-physical-activity-plan-for-you).
+- O motor adaptativo lê o histórico Room de esforço, dor, fadiga excessiva, mal-estar, interrupção, descanso extra e exercícios recentes. Uma única sessão bem-sucedida não aumenta a carga; sinais de segurança congelam progressão e favorecem recuperação.
+- O plano semanal respeita dias escolhidos, duração, recuperação, alternância de objetivos, fase de 12 semanas e sessão do dia. A tela de histórico e o feedback pertencem à sessão concluída; limpar/reiniciar a sessão limpa o feedback temporário.
+- O índice é project-scoped: somente arquivos rastreados e allowlist explícita, extensões permitidas, caminhos normalizados, sem secrets/configs sensíveis, bancos, caches, APKs, pacotes ou dados pessoais. O pacote RAG fica fixado em `mcp-local-rag@0.23.5`; ingestão seguida de `sync` remove stale index.
+- Seleção de recuperação: símbolos/caminhos usam texto; contexto curto usa RAG; consultas complexas usam híbrido. O benchmark deve registrar consultas originais, holdout, acerto por estratégia e latência.
+- O ciclo operacional usa `run-project-cycle.ps1` com tarefas já autorizadas em `config/round-fit.json`, no máximo três por execução, estado/eventos persistentes e retry limitado pelo chamador. Nunca criar tarefa ou issue externa sem autorização.
+
+## Comandos de verificação 003
+
+```powershell
+.\gradlew.bat --gradle-user-home .gradle-local --no-daemon --no-watch-fs --max-workers=1 test
+.\gradlew.bat --gradle-user-home .gradle-local --no-daemon --no-watch-fs --max-workers=1 assembleDebug
+.\FEARDEV_AGENT_FRAMEWORK\scripts\index-roundfit.ps1
+.\FEARDEV_AGENT_FRAMEWORK\scripts\benchmark-rag.ps1
+.\FEARDEV_AGENT_FRAMEWORK\scripts\test-framework-reuse.ps1
+.\FEARDEV_AGENT_FRAMEWORK\scripts\run-project-cycle.ps1 -MaxTasks 2
+```
+
+O teste instrumentado Room deve ser compilado com `connectedDebugAndroidTest`; se não houver emulador/dispositivo conectado, registrar a limitação sem inventar resultado.
+

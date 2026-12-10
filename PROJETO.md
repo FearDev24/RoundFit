@@ -1,5 +1,35 @@
 # Round Fit — projeto e auditoria de dependências
 
+## Atualização 003 — produto adaptativo e framework operacional
+
+**Data:** 2026-12-10 · **Status:** implementação validada localmente; instrumentação compilada sem dispositivo conectado · **Pacote:** `PACOTES_REVISAO/ATUALIZACAO_003.zip`
+
+### Resultado entregue
+
+- Onboarding ampliado com nome, idade, peso, altura, objetivo, experiência esportiva, sedentarismo, condicionamento, limitações, condições de saúde, sintomas no esforço, impacto, espaço, minutos, dias/frequência semanal, horário e equipamento.
+- Peso/altura ficam como contexto e não alimentam IMC ou intensidade. A triagem é local, conservadora e sem diagnóstico; alerta de dor/pressão no peito, desmaio, confusão, falta de ar intensa/incomum ou palpitação bloqueia progressão e orienta atendimento profissional. Referências de segurança: [OMS](https://www.who.int/publications/i/item/9789240015128) e [American Heart Association](https://www.heart.org/en/health-topics/cardiac-rehab/getting-physically-active/develop-a-physical-activity-plan-for-you).
+- `AdaptiveTrainingEngine` resume histórico de esforço, dor, fadiga, mal-estar, interrupção, descanso extra e exercícios recentes. Uma vitória isolada não progride; três sessões concluídas sem sinais de segurança permitem avanço gradual. As fases são readaptação, condicionamento, intensificação e evolução contínua.
+- O plano semanal respeita dias escolhidos, duração, alternância de objetivos, recuperação, janela de 12 semanas e sessão do dia. Feedback é ligado à sessão Room e a tela de histórico mostra registros persistidos; reset/nova sessão limpa o estado temporário.
+- Room recebeu migração 1→2 para fadiga excessiva, mal-estar, exercícios e fase interrompida. DataStore mantém o onboarding e o perfil localmente.
+
+### RAG, segurança e reutilização
+
+- O framework continua usando Codex nativo + `mcp-local-rag@0.23.5` + LanceDB; nenhum framework adicional, serviço pago ou configuração global foi adicionado.
+- O indexador usa arquivos rastreados e allowlist explícita, extensões permitidas, caminhos normalizados e manifesto SHA-256. Ele exclui secrets, configurações locais, bancos, caches, APKs, pacotes de revisão e dados pessoais; valida o destino antes de remover o corpus e chama `sync` para retirar stale index.
+- Corpus final medido: 28 arquivos e 696 chunks. Benchmark: 30 consultas, sendo 20 originais e 10 holdout; RAG puro 14/30, baseline textual 20/30, seleção (texto para símbolos/caminhos, híbrido para consultas complexas, RAG para contexto) 19/30; holdout seletivo 7/10. Latências médias observadas: RAG 2.298,2 ms, baseline 23,7 ms, seletivo 2.084 ms. Resultados reproduzíveis em `FEARDEV_AGENT_FRAMEWORK/state/round-fit/`.
+- O teste `test-framework-reuse.ps1` criou dois projetos fictícios, comprovou que alpha recupera sua própria memória e beta não recupera o marcador alpha; após remover o README alpha e reindexar, o marcador obsoleto deixou de aparecer. O cache de modelo foi compartilhado somente no caminho permitido; memória, banco e corpus permaneceram isolados.
+
+### Verificação, estado e limitações
+
+- Testes unitários Debug/Release: **28 casos, 0 falhas, 0 erros**; cobrem orçamento/máquina de estados, onboarding/triagem, progressão adaptativa e plano semanal.
+- Teste instrumentado `PersistenceInstrumentedTest` compila e foi preparado para Room em memória, mas `connectedDebugAndroidTest` não executou por **No connected devices**. Não há resultado de dispositivo inventado.
+- `assembleDebug` passou no ciclo autônomo. O runner executou duas tarefas consecutivas sem novo prompt (`validate-build` e `refresh-knowledge`), registrou ambas como concluídas e deixou o estado `paused` com próximo índice 2 (`audit-and-document`).
+- O app permanece offline durante o treino. A triagem não substitui avaliação profissional; sem dispositivo não há validação visual/UI nem prova de execução Android em hardware.
+
+### Próximo task autorizado
+
+Após o fechamento, a próxima tarefa da fila é `audit-and-document`; não há issue externa criada. O runner aceita somente `validate-build`, `refresh-knowledge` e `audit-and-document`, com limite de tarefas por chamada e estado persistente.
+
 ## Atualização 002 — framework FEARDEV e motor seguro
 
 **Data:** 2026-12-10 · **Status:** implementada e validada localmente · **Pacote:** `PACOTES_REVISAO/ATUALIZACAO_002.zip`

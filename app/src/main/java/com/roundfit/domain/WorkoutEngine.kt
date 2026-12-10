@@ -2,7 +2,10 @@ package com.roundfit.domain
 
 import android.os.SystemClock
 import com.roundfit.data.Exercise
+import com.roundfit.data.Impact
+import com.roundfit.data.ImpactPreference
 import com.roundfit.data.Limitation
+import com.roundfit.data.OnboardingProfile
 import kotlin.math.absoluteValue
 
 enum class TrainingGoal {
@@ -95,10 +98,23 @@ data class WorkoutState(
 )
 
 object AdaptivePlanner {
-    fun build(catalog: List<Exercise>, profile: ReadinessProfile): WorkoutPlan {
+    fun build(
+        catalog: List<Exercise>,
+        profile: ReadinessProfile,
+        onboarding: OnboardingProfile? = null,
+        recentExerciseIds: Set<String> = emptySet(),
+    ): WorkoutPlan {
         val budget = WorkoutDurations.forMinutes(profile.sessionMinutes)
+        val onboardingLimitations = onboarding?.limitations.orEmpty()
+        if (onboarding?.triageStatus == com.roundfit.data.TriageStatus.STOP_AND_SEEK_CARE) {
+            return unavailablePlan(budget, onboarding.triageMessage)
+        }
         val compatible = catalog.filter { exercise ->
-            exercise.restrictions.intersect(profile.limitations).isEmpty()
+            exercise.restrictions.intersect(profile.limitations + onboardingLimitations).isEmpty() &&
+                when (onboarding?.impactPreference) {
+                    ImpactPreference.LOW_ONLY, ImpactPreference.NO_JUMPING -> exercise.impact == Impact.LOW
+                    else -> true
+                }
         }
         if (compatible.isEmpty()) {
             return unavailablePlan(
@@ -131,7 +147,7 @@ object AdaptivePlanner {
             else -> 4
         }
 
-        val ordered = orderForGoal(compatible, profile)
+        val ordered = orderForGoal(compatible, profile, recentExerciseIds)
         val selectedCount = (minOf(8, ordered.size) downTo 1).firstOrNull { count ->
             val slots = count * rounds
             val total = budget.fixedSeconds + slots * work + (slots - 1).coerceAtLeast(0) * rest
@@ -148,13 +164,13 @@ object AdaptivePlanner {
         val reason = buildString {
             append("${budget.sessionMinutes} min planejados: ${rounds} rounds, ${work}s de trabalho e ${rest}s de recuperação. ")
             append("Prontidão ${profile.readiness}/5, esforço ${profile.perceivedEffort}/10, recuperação ${profile.recoveryHours}h.")
-            if (profile.limitations.isNotEmpty()) append(" Movimentos com metadados conflitantes foram excluídos.")
+            if (profile.limitations.isNotEmpty() || onboarding?.limitations?.isNotEmpty() == true) append(" Movimentos com metadados conflitantes foram excluídos.")
             if (selectedCount < minOf(8, ordered.size)) append(" O número de exercícios foi reduzido para preservar preparação, descanso e desaceleração.")
         }
         return WorkoutPlan(selected, rounds, work, rest, budget, "Sessão Round Fit", reason)
     }
 
-    private fun orderForGoal(catalog: List<Exercise>, profile: ReadinessProfile): List<Exercise> {
+    private fun orderForGoal(catalog: List<Exercise>, profile: ReadinessProfile, recentExerciseIds: Set<String>): List<Exercise> {
         val preferred = when (profile.goal) {
             TrainingGoal.STRENGTH -> listOf("Força", "Pernas", "Core", "Mobilidade", "Cardio")
             TrainingGoal.CARDIO -> listOf("Cardio", "Pernas", "Core", "Força", "Mobilidade")
@@ -166,7 +182,10 @@ object AdaptivePlanner {
         val seed = profile.sessionMinutes * 31 + profile.readiness * 17 + profile.recoveryHours
         val categories = preferred + catalog.map { it.category }.distinct().filterNot { it in preferred }
         return categories.flatMap { category ->
-            catalog.filter { it.category == category }.sortedBy { (it.id.hashCode() xor seed).absoluteValue }
+            catalog.filter { it.category == category }.sortedWith(
+                compareBy<Exercise> { it.id in recentExerciseIds }
+                    .thenBy { (it.id.hashCode() xor seed).absoluteValue },
+            )
         }.distinctBy { it.id }
     }
 
