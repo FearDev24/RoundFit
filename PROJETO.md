@@ -51,7 +51,9 @@ As dependências são bibliotecas gratuitas distribuídas pelo Google Maven/Mave
 ## Evidência desta atualização
 
 - Catálogo local: 64 exercícios.
-- Testes unitários: máquina de estados, pausas, saltos, completude e adaptação.
-- Compilação: registrada no `RELATORIO.md` do pacote `PACOTES_REVISAO/ATUALIZACAO_001.zip`.
-- Commit/push: será registrado após a validação local e a tentativa de envio ao remote oficial.
+- Testes unitários: `gradlew.bat test --rerun-tasks` passou em Debug e Release; 5 testes, 0 falhas, 0 erros e 0 ignorados em cada variante.
+- Compilação: `gradlew.bat assembleDebug` passou; APK em `app/build/outputs/apk/debug/app-debug.apk`, SHA-256 `7857AF698D739D397702D8130AA78AE7A1D1C130014EC3EBD2079D71AB0DDBB3`.
+- Segurança: varredura por credenciais, tokens, chaves privadas e dados pessoais não encontrou valores sensíveis no código.
+- Commit de implementação enviado: `d4f5996c795405c3a1d4c59f0087460b7c380728` (`feat: bootstrap offline adaptive Round Fit trainer`).
+- Push confirmado em `origin/master`, sem force push. A atualização documental final será registrada no pacote de revisão.
 
