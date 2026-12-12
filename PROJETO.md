@@ -1,5 +1,24 @@
 # Round Fit — projeto e auditoria de dependências
 
+## Atualização 005 — restauração de lembretes após reinicialização
+
+**Data:** 2026-12-12 · **Status:** implementação compilada e teste instrumentado aprovado · **Pacote:** `PACOTES_REVISAO/ATUALIZACAO_005.zip`
+
+### Resultado entregue
+
+- `BootReceiver` trata somente `Intent.ACTION_BOOT_COMPLETED`, lê `ProfileStore.reminderSettings()` no armazenamento local e chama o `ReminderScheduler` existente para cancelar/recriar os lembretes habilitados.
+- A leitura ocorre em `Dispatchers.IO` com `goAsync()` e `finish()` em `finally`; falhas locais de armazenamento ou `AlarmManager` não derrubam o processo de boot.
+- O manifesto declara `RECEIVE_BOOT_COMPLETED` e registra o receiver com a permissão do broadcast do sistema. O receiver não solicita `POST_NOTIFICATIONS`, não lê histórico/perfil pessoal e não acessa rede ou outros aplicativos.
+- Nenhuma biblioteca, credencial, API paga, mídia ou serviço externo foi adicionado.
+
+### Verificação e limitações
+
+- `assembleDebug`: **passou**; APK em `app/build/outputs/apk/debug/app-debug.apk`.
+- `connectedDebugAndroidTest`: **passou**, com 2 testes executados no emulador `DriverControl_API35 (AVD) - 15`.
+- `test`: compilação Kotlin passou, mas a suíte falhou em `AchievementEngineTest.doesNotUnlockLargeMilestonesOrPlanRespectPrematurely` (linha 31), teste não relacionado ao receiver e já presente no working tree antes desta tarefa; nenhum teste de domínio foi alterado.
+- `git diff --check`: passou. A varredura de credenciais encontrou apenas nomes/metadados de segurança nos scripts do framework, sem valores de credenciais, tokens ou chaves.
+- O RAG local foi reindexado e sincronizado com 34 arquivos autorizados/946 chunks; o benchmark e o teste de isolamento do framework terminaram com sucesso.
+
 ## Atualização 004 — animações articuladas, áudio de boxe e autonomia de roadmap
 
 **Data:** 2026-12-10 · **Status:** implementação validada localmente; teste instrumentado compilado sem dispositivo conectado · **Pacote:** `PACOTES_REVISAO/ATUALIZACAO_004.zip`
