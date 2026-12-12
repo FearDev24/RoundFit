@@ -1,5 +1,29 @@
 # Round Fit — projeto e auditoria de dependências
 
+## Atualização 006 — catálogo local pesquisável na tela Treinos
+
+**Data:** 2026-12-12 · **Status:** implementação validada localmente · **Pacote:** `PACOTES_REVISAO/ATUALIZACAO_006.zip`
+
+### Resultado entregue
+
+- `RoundFitAppV2` agora expõe o catálogo local na área Treinos com campo `Buscar exercício`, filtrando por nome ou categoria sem rede.
+- `filterCatalogExercises` normaliza caixa/espaços, consulta somente `ExerciseCatalog.all` e preserva a ordem determinística do catálogo.
+- O catálogo mostra instruções e categoria, usa a largura disponível da tela em modo paisagem e apresenta o estado vazio `Nenhum exercício encontrado` quando não há correspondências.
+- Os controles atuais de plano, demonstração, timer, pausa, reinício, pulo e feedback permanecem no mesmo fluxo; nenhuma biblioteca, mídia, credencial ou API externa foi adicionada.
+
+### Verificação e limitações
+
+- `gradlew.bat --gradle-user-home .gradle-local --no-daemon --no-watch-fs --max-workers=1 clean test`: **passou** após limpar somente o cache incremental gerado do KSP; Debug e Release concluíram sem falhas.
+- `gradlew.bat --gradle-user-home .gradle-local --no-daemon --no-watch-fs --max-workers=1 assembleDebug`: **passou**; APK em `app/build/outputs/apk/debug/app-debug.apk`, SHA-256 `2563659C6CE4B2338B9B97156AF4B78CE86E4D20463D421146C07792511F29F9`.
+- `connectedDebugAndroidTest`: **passou**, com 2 testes no emulador `DriverControl_API35(AVD) - 15`.
+- `git diff --check` e varredura local de padrões de credenciais: **passaram**; não há credenciais literais, tokens ou chaves privadas incorporados.
+- O RAG project-scoped foi reindexado com 35 arquivos autorizados e 961 chunks; `sync` não encontrou stale index. O benchmark registrou 30 consultas, estratégia seletiva 18/30 e holdout seletivo 8/10, sem indexar o APK, caches ou o áudio classificado como conteúdo sensível.
+- Commit de implementação: `feat: add searchable offline exercise catalog`; o hash completo e a confirmação do remoto são registrados no manifesto/relatório do pacote. As alterações anteriores ao início desta tarefa permanecem preservadas no working tree.
+
+### Próxima tarefa autorizada
+
+`roundfit-boxing-audio` permanece registrada no roadmap; nenhuma tarefa externa foi criada.
+
 ## Atualização 005 — restauração de lembretes após reinicialização
 
 **Data:** 2026-12-12 · **Status:** implementação compilada e teste instrumentado aprovado · **Pacote:** `PACOTES_REVISAO/ATUALIZACAO_005.zip`
