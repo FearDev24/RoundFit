@@ -18,7 +18,9 @@
 - `connectedDebugAndroidTest`: **passou**, com 2 testes no emulador `DriverControl_API35(AVD) - 15`.
 - `git diff --check` e varredura local de padrões de credenciais: **passaram**; não há credenciais literais, tokens ou chaves privadas incorporados.
 - O RAG project-scoped foi reindexado com 36 arquivos autorizados e 1.115 chunks; `sync` não encontrou stale index. O benchmark registrou 30 consultas, RAG puro 15/30, baseline textual 17/30, estratégia seletiva 18/30 e holdout seletivo 8/10, sem indexar o APK, caches ou o áudio classificado como conteúdo sensível.
-- Commit de implementação: `feat: add searchable offline exercise catalog`; o hash completo e a confirmação do remoto são registrados no manifesto/relatório do pacote. As alterações anteriores ao início desta tarefa permanecem preservadas no working tree.
+- A consolidação inclui também a navegação Compose, calendário/evolução, peso local, conquistas, lembretes, restauração após boot e os testes Room/achievements; os controles do treino foram preservados.
+- A validação visual foi executada no emulador `DriverControl_API35 (Android 15/API 35, 1080x2400, densidade 420)` em retrato e paisagem. As capturas mostram a tela inicial carregada; não foram encontrados `FATAL EXCEPTION` ou `ANR` no recorte de logcat.
+- Commits de implementação: `5013f83f5ad73c0cc7b0bb0563bc0f5bfdb7d386` (catálogo) e `12962ca` (consolidação offline); o hash completo e a confirmação do remoto são registrados no manifesto/relatório do pacote.
 
 ### Próxima tarefa autorizada
 
