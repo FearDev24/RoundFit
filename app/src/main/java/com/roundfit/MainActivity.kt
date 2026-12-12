@@ -83,7 +83,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { RoundFitTheme { RoundFitApp() } }
+        setContent { RoundFitTheme { RoundFitAppV2() } }
     }
 }
 
@@ -334,7 +334,7 @@ private fun Header() {
 }
 
 @Composable
-private fun OnboardingCard(profile: OnboardingProfile, editable: Boolean, onChange: (OnboardingProfile) -> Unit) {
+fun OnboardingCard(profile: OnboardingProfile, editable: Boolean, onChange: (OnboardingProfile) -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Avaliação inicial", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -439,7 +439,7 @@ private fun OnboardingCard(profile: OnboardingProfile, editable: Boolean, onChan
 }
 
 @Composable
-private fun WeeklyCard(plan: WeeklyPlan) {
+fun WeeklyCard(plan: WeeklyPlan) {
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF202A3A))) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Semana ${plan.weekNumber}/12 · ${plan.stage.label()}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -452,14 +452,14 @@ private fun WeeklyCard(plan: WeeklyPlan) {
 }
 
 @Composable
-private fun SafetyCard(message: String) {
+fun SafetyCard(message: String) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
         Text(message, modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onErrorContainer)
     }
 }
 
 @Composable
-private fun FeedbackCard(
+fun FeedbackCard(
     painReported: Boolean,
     extraRestUsed: Boolean,
     excessiveFatigue: Boolean,
@@ -505,7 +505,7 @@ private fun FeedbackCard(
 }
 
 @Composable
-private fun HistoryCard(records: List<WorkoutRecordEntity>) {
+fun HistoryCard(records: List<WorkoutRecordEntity>) {
     val dateFormat = remember { java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault()) }
     val completed = records.count { it.completed }
     val averageEffort = records.map { it.perceivedEffort }.average().takeUnless { it.isNaN() } ?: 0.0
@@ -535,7 +535,7 @@ private fun HistoryCard(records: List<WorkoutRecordEntity>) {
 }
 
 @Composable
-private fun ProfileCard(profile: ReadinessProfile, editable: Boolean, onChange: (ReadinessProfile) -> Unit) {
+fun ProfileCard(profile: ReadinessProfile, editable: Boolean, onChange: (ReadinessProfile) -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Como você chega hoje?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -597,7 +597,7 @@ private fun <T> MultiChipRows(options: List<Pair<T, String>>, selected: Set<T>, 
 }
 
 @Composable
-private fun PlanCard(plan: WorkoutPlan) {
+fun PlanCard(plan: WorkoutPlan) {
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1C2A1B))) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -611,7 +611,7 @@ private fun PlanCard(plan: WorkoutPlan) {
 }
 
 @Composable
-private fun TimerCard(plan: WorkoutPlan, state: WorkoutState, onPrimary: () -> Unit, onReset: () -> Unit, onSkip: () -> Unit) {
+fun TimerCard(plan: WorkoutPlan, state: WorkoutState, onPrimary: () -> Unit, onReset: () -> Unit, onSkip: () -> Unit) {
     val exercise = plan.exercises.getOrNull(state.currentExerciseIndex)
     val phaseLabel = if (plan.unavailableReason != null) "INDISPONÍVEL" else when (state.phase) {
         Phase.PREPARATION -> "PREPARAÇÃO"

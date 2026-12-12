@@ -4,9 +4,12 @@ import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.Insert
+import androidx.room.Delete
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "workout_history")
@@ -42,7 +45,53 @@ interface WorkoutHistoryDao {
     fun recentFlow(): Flow<List<WorkoutRecordEntity>>
 }
 
-@Database(entities = [WorkoutRecordEntity::class], version = 2, exportSchema = false)
+@Entity(tableName = "weight_entries")
+data class WeightEntryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val recordedAtEpochDay: Long,
+    val weightKg: Float,
+    val note: String = "",
+)
+
+@Dao
+interface WeightEntryDao {
+    @Insert
+    suspend fun insert(entry: WeightEntryEntity): Long
+
+    @Update
+    suspend fun update(entry: WeightEntryEntity)
+
+    @Delete
+    suspend fun delete(entry: WeightEntryEntity)
+
+    @Query("SELECT * FROM weight_entries ORDER BY recordedAtEpochDay DESC, id DESC")
+    fun allFlow(): Flow<List<WeightEntryEntity>>
+
+    @Query("SELECT * FROM weight_entries ORDER BY recordedAtEpochDay DESC, id DESC")
+    suspend fun all(): List<WeightEntryEntity>
+}
+
+@Entity(tableName = "achievements")
+data class AchievementEntity(
+    @PrimaryKey val id: String,
+    val unlockedAtEpochMs: Long,
+)
+
+@Dao
+interface AchievementDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(entries: List<AchievementEntity>)
+
+    @Query("SELECT * FROM achievements ORDER BY unlockedAtEpochMs ASC")
+    fun allFlow(): Flow<List<AchievementEntity>>
+
+    @Query("SELECT * FROM achievements ORDER BY unlockedAtEpochMs ASC")
+    suspend fun all(): List<AchievementEntity>
+}
+
+@Database(entities = [WorkoutRecordEntity::class, WeightEntryEntity::class, AchievementEntity::class], version = 3, exportSchema = false)
 abstract class RoundFitDatabase : RoomDatabase() {
     abstract fun workoutHistoryDao(): WorkoutHistoryDao
+    abstract fun weightEntryDao(): WeightEntryDao
+    abstract fun achievementDao(): AchievementDao
 }

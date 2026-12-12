@@ -62,4 +62,13 @@ class PersistenceInstrumentedTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertTrue(File(context.filesDir, "round_fit_history.db").exists().not())
     }
+
+    @Test
+    fun storesWeightsAndAchievementsLocally() = runBlocking {
+        val weightId = database.weightEntryDao().insert(WeightEntryEntity(recordedAtEpochDay = 20_000L, weightKg = 72.5f, note = "teste"))
+        assertTrue(weightId > 0)
+        database.achievementDao().insertAll(listOf(AchievementEntity("first-session", 1L), AchievementEntity("ten-sessions", 2L)))
+        assertEquals(1, database.weightEntryDao().all().size)
+        assertEquals(2, database.achievementDao().all().size)
+    }
 }

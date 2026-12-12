@@ -13,11 +13,14 @@ import com.roundfit.domain.TrainingGoal
 import com.roundfit.domain.WorkoutDurations
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.roundFitPreferences by preferencesDataStore(name = "round_fit_preferences")
 
 class ProfileStore(private val context: Context) {
+    data class ReminderSettings(val workoutEnabled: Boolean, val weightEnabled: Boolean, val preferredHour: Int)
+
     private object Keys {
         val readiness = intPreferencesKey("readiness")
         val perceivedEffort = intPreferencesKey("perceived_effort")
@@ -45,6 +48,8 @@ class ProfileStore(private val context: Context) {
         val equipment = stringPreferencesKey("equipment")
         val startDateEpochDay = longPreferencesKey("start_date_epoch_day")
         val onboardingCompleted = booleanPreferencesKey("onboarding_completed")
+        val remindersEnabled = booleanPreferencesKey("reminders_enabled")
+        val weightRemindersEnabled = booleanPreferencesKey("weight_reminders_enabled")
     }
 
     val profileFlow: Flow<ReadinessProfile> = context.roundFitPreferences.data.map { preferences ->
@@ -118,6 +123,21 @@ class ProfileStore(private val context: Context) {
             preferences[Keys.onboardingCompleted] = profile.completed
         }
     }
+
+    suspend fun saveReminderSettings(workoutEnabled: Boolean, weightEnabled: Boolean) {
+        context.roundFitPreferences.edit { preferences ->
+            preferences[Keys.remindersEnabled] = workoutEnabled
+            preferences[Keys.weightRemindersEnabled] = weightEnabled
+        }
+    }
+
+    suspend fun reminderSettings(): ReminderSettings = context.roundFitPreferences.data.map { preferences ->
+        ReminderSettings(
+            workoutEnabled = preferences[Keys.remindersEnabled] ?: false,
+            weightEnabled = preferences[Keys.weightRemindersEnabled] ?: false,
+            preferredHour = (preferences[Keys.preferredHour] ?: 18).coerceIn(0, 23),
+        )
+    }.first()
 
     private fun <T : Enum<T>> parseEnum(value: String?, values: List<T>, fallback: T): T =
         value?.let { raw -> values.firstOrNull { it.name == raw } } ?: fallback
